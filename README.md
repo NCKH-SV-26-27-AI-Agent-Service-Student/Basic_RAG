@@ -17,7 +17,7 @@ uvicorn src.api.main:app --port 8000
 
 Lệnh trên chạy từ thư mục gốc của project. Nếu gọi `uvicorn` từ thư mục khác, hãy đặt `PYTHONPATH` tới thư mục project.
 
-Cấu hình qua biến `RAG_` hoặc `.env` (xem [.env.example](.env.example)). Nếu `RAG_LLM_BASE_URL` và `RAG_LLM_MODEL` không được thiết lập, query trả retrieval-only. Ví dụ Ollama: base URL `http://localhost:11434/v1`, model là tên model đã cài. Embedding mặc định chạy local; có thể đổi sang API tương thích OpenAI bằng `RAG_EMBEDDING_PROVIDER=openai_compatible` và các biến `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_API_KEY`.
+Cấu hình qua biến `RAG_` hoặc `.env` (xem [.env.example](.env.example)). Baseline hiện ưu tiên test bằng tiếng Anh; prompt generate yêu cầu trả lời English. Nếu `RAG_LLM_BASE_URL` và `RAG_LLM_MODEL` không được thiết lập, query trả retrieval-only. Ví dụ Ollama: base URL `http://localhost:11434/v1`, model là tên model đã cài. Embedding mặc định chạy local; có thể đổi sang API tương thích OpenAI bằng `RAG_EMBEDDING_PROVIDER=openai_compatible` và các biến `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_API_KEY`.
 
 API upload nhận một tài liệu Markdown, lưu vào `resource_docs/`, chunk và rebuild index ngay trong request. Tài liệu có thể được query ngay sau khi API trả về thành công:
 
