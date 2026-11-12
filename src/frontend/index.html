@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Giao diện upload tài liệu và truy vấn Baseline RAG"
+    />
+    <title>Baseline RAG Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Baseline RAG home">
+          <span class="brand-mark">R</span>
+          <span>Baseline <em>RAG</em></span>
+        </a>
+        <div class="system-state">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Đang kiểm tra hệ thống</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">DOCUMENT INTELLIGENCE / 01</p>
+          <h1>Đưa tài liệu vào.<br /><span>Đặt câu hỏi.</span></h1>
+          <p class="intro-copy">
+            Một workspace gọn cho việc nạp Markdown và tìm câu trả lời có nguồn
+            trong kho kiến thức của bạn.
+          </p>
+        </section>
+
+        <section class="workspace" aria-label="RAG workspace">
+          <article class="panel upload-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-kicker">01 / INGEST</p>
+                <h2>Nạp tài liệu</h2>
+              </div>
+              <span class="panel-index">MD</span>
+            </div>
+            <p class="panel-description">
+              Tài liệu sẽ được lưu vào resource_docs, chunk và lập chỉ mục ngay
+              sau khi tải lên.
+            </p>
+
+            <form id="uploadForm">
+              <label class="drop-zone" id="dropZone" for="fileInput">
+                <input
+                  id="fileInput"
+                  name="file"
+                  type="file"
+                  accept=".md,text/markdown"
+                  hidden
+                />
+                <span class="upload-icon" aria-hidden="true">↑</span>
+                <strong id="fileLabel">Chọn file Markdown</strong>
+                <span id="fileHint">Kéo thả vào đây hoặc bấm để duyệt</span>
+              </label>
+              <button class="primary-button" type="submit" id="uploadButton">
+                <span>Upload &amp; chunk</span><span aria-hidden="true">↗</span>
+              </button>
+            </form>
+            <div
+              class="feedback"
+              id="uploadFeedback"
+              role="status"
+              aria-live="polite"
+            ></div>
+            <div class="metric-row">
+              <div>
+                <span class="metric-label">Chunks hiện tại</span
+                ><strong id="chunkCount">—</strong>
+              </div>
+              <div>
+                <span class="metric-label">Tài liệu</span
+                ><strong id="documentCount">—</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel query-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-kicker">02 / RETRIEVE</p>
+                <h2>Hỏi kho kiến thức</h2>
+              </div>
+              <span class="panel-index">Q&amp;A</span>
+            </div>
+            <p class="panel-description">
+              Nhập câu hỏi tự nhiên. Kết quả sẽ hiển thị câu trả lời và các đoạn
+              nguồn được truy xuất.
+            </p>
+
+            <form id="queryForm">
+              <label class="input-label" for="queryInput"
+                >Câu hỏi của bạn</label
+              >
+              <textarea
+                id="queryInput"
+                rows="5"
+                maxlength="2000"
+                placeholder="Ví dụ: Điều kiện hoàn tiền là gì?"
+                required
+              ></textarea>
+              <div class="query-options">
+                <label class="toggle-label"
+                  ><input id="generateInput" type="checkbox" checked /><span
+                    class="toggle"
+                  ></span
+                  ><span>Sinh câu trả lời</span></label
+                >
+                <label class="select-label" for="topKInput"
+                  >Top K
+                  <select id="topKInput">
+                    <option>3</option>
+                    <option selected>5</option>
+                    <option>8</option>
+                    <option>10</option>
+                  </select></label
+                >
+              </div>
+              <button class="primary-button" type="submit" id="queryButton">
+                <span>Chạy truy vấn</span><span aria-hidden="true">→</span>
+              </button>
+            </form>
+            <div
+              class="feedback"
+              id="queryFeedback"
+              role="status"
+              aria-live="polite"
+            ></div>
+          </article>
+        </section>
+
+        <section class="results" id="results" hidden>
+          <div class="results-heading">
+            <div>
+              <p class="panel-kicker">RESPONSE / SOURCES</p>
+              <h2>Kết quả truy vấn</h2>
+            </div>
+            <span class="result-time" id="resultTime"></span>
+          </div>
+          <div class="answer-block" id="answerBlock"></div>
+          <div class="sources-grid" id="sourcesGrid"></div>
+        </section>
+      </main>
+
+      <footer>
+        <span>BASELINE RAG</span><span>LOCAL-FIRST · SOURCE-AWARE</span>
+      </footer>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>

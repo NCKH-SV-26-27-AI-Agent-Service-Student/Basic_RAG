@@ -1,0 +1,13 @@
+python-frontmatter
+tiktoken
+numpy
+chromadb
+sentence-transformers
+fastapi
+python-multipart
+uvicorn[standard]
+pydantic>=2
+pydantic-settings
+httpx
+pytest
+pytest-asyncio

@@ -1,0 +1,1 @@
+{"request_id":"example-request","query":"What is described in the source?","answer":null,"answer_status":"retrieval_only","cited_ranks":[],"sources":[],"warnings":[],"embedding_model":"intfloat/multilingual-e5-small","llm_model":null,"timing_ms":{"retrieve_ms":0.0,"generate_ms":null,"total_ms":0.0}}
