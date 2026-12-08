@@ -14,7 +14,7 @@ Retrieval embedding có hai provider. Mặc định `local` dùng `sentence-tran
 
 ## Retrieval và context
 
-Retriever embed câu hỏi, tìm top-k, lọc tùy chọn theo `document_id` và ngưỡng cosine. Có thể đi theo `prev_link`/`next_link` để lấy chunk lân cận; mặc định tắt. Context được giới hạn theo số token khai báo trong chunk. Các nguồn trong prompt dùng nhãn `[S1]`, `[S2]` theo thứ tự gửi LLM; parser chỉ nhận citation thuộc phạm vi nguồn.
+Retriever embed câu hỏi, tìm top-k, lọc tùy chọn theo `document_id` và ngưỡng cosine. Có thể đi theo `prev_link`/`next_link` để lấy chunk lân cận; mặc định tắt. Hybrid search (BM25 tiếng Việt + dense), cửa sổ ngữ cảnh và rerank bằng cross-encoder đang ở giai đoạn thiết kế: xem [HYBRID_RERANK.md](HYBRID_RERANK.md) và [specs/hybrid_rerank/](specs/hybrid_rerank/README.md). Context được giới hạn theo số token khai báo trong chunk. Các nguồn trong prompt dùng nhãn `[S1]`, `[S2]` theo thứ tự gửi LLM; parser chỉ nhận citation thuộc phạm vi nguồn.
 
 ## Sinh câu trả lời
 

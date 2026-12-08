@@ -17,7 +17,7 @@ uvicorn src.api.main:app --port 8000
 
 Lệnh trên chạy từ thư mục gốc của project. Nếu gọi `uvicorn` từ thư mục khác, hãy đặt `PYTHONPATH` tới thư mục project.
 
-Cấu hình qua biến `RAG_` hoặc `.env` (xem [.env.example](.env.example)). Baseline hiện ưu tiên test bằng tiếng Anh; prompt generate yêu cầu trả lời English. Nếu `RAG_LLM_BASE_URL` và `RAG_LLM_MODEL` không được thiết lập, query trả retrieval-only. Ví dụ Ollama: base URL `http://localhost:11434/v1`, model là tên model đã cài. Embedding mặc định chạy local; có thể đổi sang API tương thích OpenAI bằng `RAG_EMBEDDING_PROVIDER=openai_compatible` và các biến `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_API_KEY`.
+Cấu hình qua biến `RAG_` hoặc `.env` (xem [.env.example](.env.example)). Prompt generate hiện yêu cầu trả lời bằng tiếng Việt. Nếu `RAG_LLM_BASE_URL` và `RAG_LLM_MODEL` không được thiết lập, query trả retrieval-only. Ví dụ Ollama: base URL `http://localhost:11434/v1`, model là tên model đã cài. Embedding mặc định chạy local; có thể đổi sang API tương thích OpenAI bằng `RAG_EMBEDDING_PROVIDER=openai_compatible` và các biến `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_API_KEY`. Xem [docs/PIPELINE.md](docs/PIPELINE.md) để biết pipeline hiện tại và [docs/API.md](docs/API.md) cho đặc tả API. Thiết kế nâng cấp retrieval (hybrid BM25 + dense, cửa sổ ngữ cảnh, rerank) nằm trong [docs/HYBRID_RERANK.md](docs/HYBRID_RERANK.md); spec triển khai theo từng bước nằm trong [docs/specs/hybrid_rerank/](docs/specs/hybrid_rerank/README.md).
 
 API upload nhận một tài liệu Markdown, lưu vào `resource_docs/`, chunk và rebuild index ngay trong request. Tài liệu có thể được query ngay sau khi API trả về thành công:
 

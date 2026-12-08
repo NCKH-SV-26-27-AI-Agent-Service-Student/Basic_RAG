@@ -151,6 +151,24 @@ class VectorIndex:
             rows.append((index, 1.0 - float(distance)))
         return rows
 
+    def dense_scores(self, qvec, indices):
+        indices = list(indices)
+        if not indices:
+            return {}
+        if any(i < 0 or i >= len(self.chunks) for i in indices):
+            raise KeyError("Chunk index outside VectorIndex")
+        if self.collection is None:
+            vals = self.embeddings[indices] @ np.asarray(qvec, dtype=np.float32)
+            return {i: float(v) for i, v in zip(indices, vals)}
+        ids = [self.chunks[i].chunk_id for i in indices]
+        got = self.collection.get(ids=ids, include=["embeddings"])
+        vectors = {chunk_id: vec for chunk_id, vec in zip(got["ids"], got["embeddings"])}
+        missing = set(ids) - set(vectors)
+        if missing:
+            raise KeyError(f"Chunks missing from Chroma collection: {sorted(missing)}")
+        q = np.asarray(qvec, dtype=np.float32)
+        return {i: float(np.asarray(vectors[self.chunks[i].chunk_id], dtype=np.float32) @ q) for i in indices}
+
     def get(self, idx):
         return self.chunks[idx]
 

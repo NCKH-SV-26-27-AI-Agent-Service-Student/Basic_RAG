@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from src.rag_app.settings import Settings
 from src.rag_app.embedder import create_retrieval_embedder
 from src.rag_app.index_store import VectorIndex
-from src.rag_app.retriever import Retriever
+from src.rag_app.retriever import Retriever, load_reranker
 from src.rag_app.service import RagService
 from src.rag_app.llm import OpenAICompatClient, LLMTimeout, LLMUnavailable
 from src.rag_app.ingest import build_index
@@ -26,6 +26,7 @@ async def lifespan(app):
     app.state.service = None
     app.state.llm = None
     app.state.embedder = None
+    app.state.reranker = await run_in_threadpool(load_reranker, s) if s.reranker_enabled else None
     app.state.upload_lock = asyncio.Lock()
     if s.index_dir.exists() and (s.index_dir / "manifest.json").exists():
         e = create_retrieval_embedder(s)
@@ -45,7 +46,7 @@ async def lifespan(app):
                 else None
             )
             app.state.llm = llm
-            app.state.service = RagService(Retriever(app.state.index, e), llm, s)
+            app.state.service = RagService(Retriever(app.state.index, e, s, app.state.reranker), llm, s)
     yield
     if app.state.llm:
         await app.state.llm.close()
@@ -54,6 +55,16 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Baseline RAG API", lifespan=lifespan)
+
+
+class ApiError(Exception):
+    def __init__(self, status_code, code, message):
+        self.status_code, self.code, self.message = status_code, code, message
+
+
+@app.exception_handler(ApiError)
+async def api_error(request, exc):
+    return JSONResponse(status_code=exc.status_code, content={"error": {"code": exc.code, "message": exc.message, "request_id": getattr(request.state, "request_id", "")}})
 
 
 def get_service(request: Request):
@@ -153,15 +164,12 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
         or filename.startswith(".")
         or Path(filename).suffix.lower() != ".md"
     ):
-        raise HTTPException(
-            status_code=400,
-            detail="Only Markdown files with a .md extension are supported",
-        )
+        raise ApiError(400, "unsupported_file", "Only Markdown files with a .md extension are supported")
     content = await file.read(settings.max_upload_bytes + 1)
     if len(content) > settings.max_upload_bytes:
-        raise HTTPException(status_code=413, detail="Uploaded file is too large")
+        raise ApiError(413, "file_too_large", "Uploaded file is too large")
     if not content.strip():
-        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+        raise ApiError(400, "empty_file", "Uploaded file is empty")
     settings.resource_docs_dir.mkdir(parents=True, exist_ok=True)
     destination = settings.resource_docs_dir / filename
     async with request.app.state.upload_lock:
@@ -198,7 +206,7 @@ async def upload_document(request: Request, file: UploadFile = File(...)):
                 max_tokens=settings.llm_max_output_tokens,
             )
         request.app.state.service = RagService(
-            Retriever(index, embedder), request.app.state.llm, settings
+            Retriever(index, embedder, settings, request.app.state.reranker), request.app.state.llm, settings
         )
     document_ids = document_ids_by_file.get(filename, set())
     uploaded_chunks = [chunk for chunk in chunks if chunk.document_id in document_ids]
@@ -220,6 +228,10 @@ async def healthz(request: Request):
         "index_loaded": idx is not None and idx.n_chunks > 0,
         "n_chunks": idx.n_chunks if idx else 0,
         "llm_configured": getattr(request.app.state, "llm", None) is not None,
+        "retrieval_mode": request.app.state.settings.retrieval_mode,
+        "reranker_enabled": request.app.state.settings.reranker_enabled,
+        "reranker_loaded": getattr(request.app.state, "reranker", None) is not None,
+        "reranker_model": getattr(getattr(request.app.state, "reranker", None), "name", None),
     }
 
 

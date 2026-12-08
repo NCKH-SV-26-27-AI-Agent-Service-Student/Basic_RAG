@@ -2,6 +2,8 @@
 
 Base URL: `http://localhost:8000`; JSON (`Content-Type: application/json`); no authentication. `POST /v1/rag/query` truy xuất nguồn và tùy chọn sinh câu trả lời.
 
+Tài liệu này mô tả API **hiện tại** (dense retrieval). Những thay đổi dự kiến cho hybrid search, cửa sổ ngữ cảnh và rerank đều chỉ thêm field, xem [specs/hybrid_rerank/04_TICH_HOP_API.md](specs/hybrid_rerank/04_TICH_HOP_API.md).
+
 ## POST /v1/rag/query
 
 | Field | Type | Default | Ràng buộc / ý nghĩa |
@@ -35,12 +37,14 @@ Response:
 
 Tên file được lấy về basename để ngăn path traversal; chỉ `.md` và file không rỗng được chấp nhận. Kích thước tối đa mặc định là 10 MiB, cấu hình bằng `RAG_MAX_UPLOAD_BYTES`.
 
-| HTTP | Điều kiện |
-|---|---|
-| 201 | Upload, chunk và rebuild index thành công |
-| 400 | Không phải Markdown hoặc file rỗng |
-| 413 | Vượt giới hạn kích thước |
-| 500 | Chunking hoặc rebuild index thất bại |
+| HTTP | Điều kiện | Body lỗi |
+|---|---|---|
+| 201 | Upload, chunk và rebuild index thành công | – |
+| 400 | Không phải Markdown hoặc file rỗng | `{"detail": "..."}` |
+| 413 | Vượt giới hạn kích thước | `{"detail": "..."}` |
+| 500 | Chunking hoặc rebuild index thất bại | `{"error": {"code": "internal_error", ...}}` |
+
+Lỗi 400/413 của upload hiện dùng định dạng mặc định `{"detail": ...}` của FastAPI, chưa theo chuẩn `error.code` ở dưới. Hai lỗi này sẽ được thống nhất ở [bước 4](specs/hybrid_rerank/04_TICH_HOP_API.md#45-định-dạng-lỗi-của-upload).
 
 | HTTP | `error.code` | Điều kiện |
 |---|---|---|

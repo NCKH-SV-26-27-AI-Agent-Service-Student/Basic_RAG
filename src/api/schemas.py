@@ -13,9 +13,12 @@ class QueryRequest(BaseModel):
         None, max_length=50, description="Lọc tài liệu"
     )
     min_score: float | None = Field(None, ge=-1, le=1, description="Ngưỡng cosine")
-    expand_neighbors: int = Field(
-        0, ge=0, le=2, description="Số chunk lân cận mỗi phía"
+    expand_neighbors: int | None = Field(
+        None, ge=0, le=2, description="Số chunk lân cận mỗi phía"
     )
+    retrieval_mode: Literal["dense", "hybrid"] | None = None
+    rerank: bool | None = None
+    min_rerank_score: float | None = Field(None, ge=0, le=1)
     generate: bool = Field(True, description="Sinh câu trả lời bằng LLM")
     include_context_text: bool = Field(True, description="Bao gồm văn bản nguồn")
 
@@ -43,12 +46,19 @@ class SourceItem(BaseModel):
     page_number: int | None
     n_tokens: int
     text: str | None
+    chunk_ids: list[str] = []
+    hit_chunk_ids: list[str] = []
+    dense_score: float | None = None
+    bm25_score: float | None = None
+    fused_score: float | None = None
+    rerank_score: float | None = None
 
 
 class Timing(BaseModel):
     retrieve_ms: float
     generate_ms: float | None
     total_ms: float
+    rerank_ms: float | None = None
 
 
 class QueryResponse(BaseModel):
@@ -62,6 +72,8 @@ class QueryResponse(BaseModel):
     embedding_model: str
     llm_model: str | None
     timing_ms: Timing
+    retrieval_mode: Literal["dense", "hybrid"] = "dense"
+    reranker_model: str | None = None
 
 
 class ErrorDetail(BaseModel):
