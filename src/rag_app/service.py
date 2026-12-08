@@ -1,8 +1,12 @@
+import logging
 import time
 from starlette.concurrency import run_in_threadpool
 from src.api.schemas import QueryResponse, SourceItem, Timing
 from .prompt import build_messages, parse_citations
 from .selection import select_windows
+
+
+logger = logging.getLogger(__name__)
 
 
 class RagService:
@@ -30,8 +34,18 @@ class RagService:
         answer = None; cited=[]; generate_ms=None
         if selected and use_llm_context:
             t0=time.perf_counter()
-            answer=await self.llm.generate(build_messages(req.query, selected))
-            generate_ms=(time.perf_counter()-t0)*1000
+            try:
+                answer=await self.llm.generate(build_messages(req.query, selected))
+            except Exception:
+                generate_ms=(time.perf_counter()-t0)*1000
+                logger.warning(
+                    "RAG inference failed request_id=%s stage=generation generation_ms=%.1f",
+                    request_id,
+                    generate_ms,
+                )
+                raise
+            else:
+                generate_ms=(time.perf_counter()-t0)*1000
             cited=parse_citations(answer,len(selected)); status="answered"
         elif selected and req.generate and not self.llm:
             warnings.append("llm_not_configured")
@@ -44,7 +58,18 @@ class RagService:
                 end_offset=w.end_offset,page_number=c.page_number,n_tokens=w.n_tokens,text=w.text if req.include_context_text else None,
                 chunk_ids=[x.chunk_id for x in w.chunks],hit_chunk_ids=list(w.hit_ids),dense_score=w.dense_score,
                 bm25_score=w.bm25_score,fused_score=w.fused_score,rerank_score=w.rerank_score))
+        total_ms=(time.perf_counter()-start)*1000
+        logger.info(
+            "RAG inference timing request_id=%s retrieval_ms=%.1f rerank_ms=%s "
+            "generation_ms=%s total_ms=%.1f status=%s",
+            request_id,
+            result.retrieve_ms,
+            f"{result.rerank_ms:.1f}" if result.rerank_ms is not None else "n/a",
+            f"{generate_ms:.1f}" if generate_ms is not None else "n/a",
+            total_ms,
+            status,
+        )
         return QueryResponse(request_id=request_id,query=req.query,answer=answer,answer_status=status,cited_ranks=cited,
             sources=sources,warnings=warnings,embedding_model=self.retriever.embedder.name,
             llm_model=self.llm.model if self.llm else None,retrieval_mode=result.mode,reranker_model=result.reranker_model,
-            timing_ms=Timing(retrieve_ms=result.retrieve_ms,rerank_ms=result.rerank_ms,generate_ms=generate_ms,total_ms=(time.perf_counter()-start)*1000))
+            timing_ms=Timing(retrieve_ms=result.retrieve_ms,rerank_ms=result.rerank_ms,generate_ms=generate_ms,total_ms=total_ms))
