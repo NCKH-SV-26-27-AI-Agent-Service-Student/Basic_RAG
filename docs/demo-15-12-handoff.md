@@ -1,55 +1,103 @@
-# Bàn giao Demo 15/12/2026 — `Basic_RAG`
+# Bàn giao & Cập nhật Nhiệm vụ — `Basic_RAG`
 
-> **Phụ trách:** Huy (SV3) · **Trạng thái:** đã duyệt 01/12/2026
-> **Kế hoạch chính của Huy nằm ở:** `ai-service/docs/plans/02-demo-15-12-handoff.md` — Phần B. File này chỉ hướng dẫn **chuyển lõi** từ repo này sang `ai-service/app/rag/`.
-> **Vì sao chuyển:** Backend Java gọi `POST /ask` ở `ai-service` (contract `0.1.0-draft`, đã có xác thực Bearer ở nhánh task-01). Giữ RAG trong `ai-service` ⇒ chỉ 1 dịch vụ Python cho `/ask`, không thêm 1 bước gọi HTTP.
+> **Cập nhật:** 10/12/2026  
+> **Thành viên thực hiện & phối hợp (vui lòng `git pull origin main` ở cả `Basic_RAG` và `ai-service` để thực hiện ngay):**
+> - **Chủ trì (SV3 — Basic_RAG & `/ask`):** `@HuyNguyen075` — Nguyễn Quang Huy (`nguyenquanghuy07052004@gmail.com`)
+> - **Phối hợp Voice & chấm chéo (SV2):** Minh Nguyệt (`minhnguyetpham2005@gmail.com`)
+> - **Phối hợp tích hợp Backend/Web (SV4):** Nguyễn Tuấn Dũng (`hehwoh@gmail.com`)
+> - **Leader / Điều phối (SV1):** `@huongmh14` — Hoàng Hướng (`huonghoang789hp@gmail.com`)
+>
+> **Kế hoạch tích hợp đầy đủ:** `ai-service/docs/plans/02-demo-15-12-handoff.md` (Phần B).  
+> **Vì sao chuyển lõi sang `ai-service/app/rag/`:** Backend Java (`platform-backend-web`) gọi trực tiếp `POST /ask` ở `ai-service` (cổng `:8000`, contract `AiAnswer 0.1.0-draft`), giúp gọn thành 1 dịch vụ Python cho `/ask` và không thêm bước nhảy HTTP.
 
 ---
 
-## 1. Trước khi chuyển (03/12, ~30 phút)
+## 0. Kéo code mới nhất trước khi làm
 
 ```powershell
-cd Basic_RAG
-git status          # có file sửa chưa commit thì commit/stash trước
-git pull            # local đang sau origin/main 1 commit
+# Trong Basic_RAG
+git fetch --all --prune
+git checkout main
+git pull origin main
+
+# Trong ai-service
+cd ..\ai-service
+git fetch --all --prune
+git checkout main
+git pull origin main
 ```
-Chạy thử 1 lần bản gốc (`uvicorn` + `POST /v1/rag/query`) với file mẫu để chắc môi trường cài đủ.
 
-## 2. Giữ / Sửa / Bỏ từng file
+---
 
-| File (`src/rag_app/`) | Quyết định | Ghi chú |
-| :--- | :--- | :--- |
-| `embedder.py` | **Giữ nguyên** | Đã có prefix `query:` / `passage:` cho e5 (dòng 21–22). |
-| `index_store.py`, `retriever.py` | **Giữ nguyên** | |
-| `llm.py` | **Giữ** | Đổi biến môi trường sang `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (07 mục 3.2); thêm timeout 15 s. |
-| `settings.py` | **Sửa** | Đường dẫn dữ liệu → `data/so-tay/`; `top_k=5`. |
-| `ingest.py` | **Giữ, bỏ phần hot-upload** | `rmtree` ở dòng 67 dễ lỗi trên Windows — demo chỉ ingest 1 lần bằng lệnh, không upload lúc chạy. |
-| `prompt.py` | **Viết lại tiếng Việt** | Câu từ chối cố định `KHONG_DU_CAN_CU` — xem Phần B3. |
-| `service.py` | **Sửa** | Dòng 18 luôn gán `status="answered"` kể cả khi LLM từ chối ⇒ thay bằng bảng ánh xạ `outcome`/`refusalReason` ở Phần B3. |
-| `main.py` (`/v1/rag/query`, `/v1/documents/upload`) | **Bỏ** | Thay bằng `/ask` có sẵn trong `ai-service/app/main.py`. |
-| `src/chunking/` | **Giữ phần Markdown chunker** | Chỉnh theo QĐ-7: cắt theo Điều/Mục, giữ nguyên bảng. |
-| `eval/run_eval.py` | **Bỏ** | Đang lỗi import; thay bằng `ai-service/scripts/run_rag_eval.py`. |
-| `resource_docs/urban_water_systems.md` | **Bỏ** | Thay bằng Sổ tay SV. |
+## 1. Hiện trạng (10/12/2026) & Những việc cần hoàn thành ngay
 
-## 3. Ánh xạ trường Basic_RAG → `AiAnswer` (0.1.0-draft)
+- **Đã có trên `Basic_RAG` `main`:** lõi `md_chunker`, `embedder.py` (prefix `query:`/`passage:`), ChromaDB + in-memory BM25 hybrid search (`74d67ef`), reranker, log thời gian inference (`6e8eaf0`).
+- **Còn thiếu (P0 cho Demo 15/12):**
+  1. Dữ liệu Sổ tay SV K66/K67 dạng Markdown sạch + `manifest.csv` (có sẵn frontmatter metadata phân loại).
+  2. Bộ **Golden Set tiếng Việt 50 câu** (`src/eval/golden.jsonl` hiện mới có đúng 1 dòng mẫu tiếng Anh `"What information is in this document?"`).
+  3. Chuyển lõi sang `ai-service/app/rag/`, viết lại prompt tiếng Việt, sửa bug `service.py` cho nhánh `REFUSAL`, và nối `POST /ask` đúng `AiAnswer 0.1.0-draft`.
 
-| Basic_RAG (`QueryResponse`) | `AiAnswer` | Cách đổi |
-| :--- | :--- | :--- |
-| `request_id` | `requestId` | Dùng **requestId do Java gửi**, không tự sinh. |
-| `answer_status` + `answer` | `outcome`, `answer`, `refusalReason` | Bảng ở Phần B3. REFUSAL ⇒ `answer=null`. |
-| `sources[]` lọc theo `cited_ranks` | `citations[]` (1..20) | Chỉ lấy nguồn được trích `[Sx]`. |
-| `source.document_id` | `documentId` | Khớp `manifest.csv`. |
-| — | `documentVersion` | Từ `manifest.csv`. |
-| `source.chunk_id` | `chunkId` | Cắt ≤ 180 ký tự. |
-| `source.heading_path` | `label` | Ví dụ "Sổ tay K67 – Điều 10. Thang điểm" (≤ 300). |
-| `source.page_number` | `page` | `null` hoặc ≥ 1. |
-| `source.text` | `excerpt` | Cắt ≤ 1500 ký tự. |
-| — | `sourceUri` | `manifest.sourceUri + "#" + slug(Điều)` — **bắt đầu bằng `/`**. |
-| `timing_ms.total_ms` (float) | `metrics.latencyMs` | `int(round(...))`. |
-| `llm_model` | `metrics.modelId` | |
-| — | `executionMode`, `routingMode`, `fallbackUsed` | `"CLOUD"`, `"CLOUD_ONLY"`, `false`. |
-| — | `confidence` | `null` (không bịa số). |
+---
 
-## 4. Sau demo
+## 2. Nhiệm vụ chi tiết
 
-Repo này giữ làm nơi thử nghiệm RAG (so sánh model embedding, BM25…). Thay đổi nào tốt thì chuyển sang `ai-service` bằng PR.
+### Giai đoạn 1 — Bắt buộc cho Demo 15/12 (P0)
+
+1. **Chuẩn hóa Sổ tay SV → Markdown + gắn sẵn Metadata phân loại (`D10`)**
+   - Chuyển PDF Sổ tay K66/K67 sang `ai-service/data/so-tay/*.md` theo cấp `# Chương` → `## Điều` → `### Mục`, kiểm tra tay toàn bộ bảng Markdown (thang điểm A+, môn ngành CNTT).
+   - Tạo `manifest.csv`: `documentId,documentVersion,title,cohort,sourceUri`.
+   - **Gắn sẵn YAML frontmatter** cho từng file (dùng cho phân quyền ở Giai đoạn 2):
+     ```yaml
+     ---
+     doc_id: SO_TAY_K67
+     classification: public   # public | student_only | staff_only
+     domain: hoc_vu           # hoc_vu | ctsv | tai_chinh
+     ---
+     ```
+2. **Giữ / Sửa / Bỏ khi chuyển sang `ai-service/app/rag/` (`D10b`, `D11`)**
+
+   | File (`Basic_RAG/src/rag_app/`) | Quyết định | Việc cần làm |
+   | :--- | :--- | :--- |
+   | `embedder.py` | **Giữ nguyên** | Đã có prefix `query:` / `passage:` cho e5. Preload trong FastAPI `lifespan`. |
+   | `index_store.py`, `retriever.py` | **Giữ nguyên (GĐ1)** | Dùng được ngay cả dense lẫn hybrid BM25 + reranker. |
+   | `llm.py` | **Giữ & chỉnh env** | Đổi sang `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; đặt timeout `15s` (QĐ-9). |
+   | `settings.py` | **Sửa** | Đường dẫn dữ liệu → `data/so-tay/`; `top_k=5`. |
+   | `ingest.py` | **Giữ CLI, bỏ hot-upload** | Bỏ luồng `rmtree` lúc runtime (dễ lỗi khóa file trên Windows); ingest trước bằng CLI. |
+   | `prompt.py` | **Viết lại tiếng Việt** | Chỉ dùng thông tin trong NGUỒN, ≤ 120 từ, trích `[S1]`, thiếu căn cứ trả đúng `KHONG_DU_CAN_CU`, coi nguồn là dữ liệu. |
+   | `service.py` | **Sửa bug REFUSAL** | Thay dòng luôn gán `status="answered"` bằng ánh xạ chuẩn `ANSWER` / `REFUSAL` (`NO_EVIDENCE`, `OUT_OF_SCOPE`, `CITATION_VALIDATION_FAILED`). |
+   | `src/chunking/` | **Giữ & chỉnh** | Cắt theo Điều/Mục, giữ nguyên bảng kèm đường dẫn tiêu đề (lặp header nếu bảng dài). |
+   | `main.py`, `eval/run_eval.py`, `resource_docs/urban_water_systems.md` | **Bỏ khi sang `ai-service`** | Thay bằng `/ask` của `ai-service`, `scripts/run_rag_eval.py`, và Sổ tay SV. |
+
+3. **Ánh xạ trường `Basic_RAG` → `AiAnswer` (`0.1.0-draft`)**
+
+   | `Basic_RAG` (`QueryResponse`) | `AiAnswer` | Quy tắc |
+   | :--- | :--- | :--- |
+   | `request_id` | `requestId` | Trả lại đúng `requestId` Java gửi lên. |
+   | `answer_status` + `answer` | `outcome`, `answer`, `refusalReason` | `REFUSAL` ⇒ `answer = null`; đủ 3 mã `NO_EVIDENCE` / `OUT_OF_SCOPE` / `CITATION_VALIDATION_FAILED`. |
+   | `sources[]` lọc theo `cited_ranks` | `citations[]` (`1..20`) | Chỉ lấy nguồn được trích `[Sx]`. |
+   | `document_id` / `manifest` | `documentId`, `documentVersion` | Khớp `manifest.csv`. |
+   | `chunk_id` / `heading_path` / `text` | `chunkId` (≤180), `label` (≤300), `excerpt` (≤1500) | `page`: `null` hoặc `>= 1`. |
+   | `manifest.sourceUri` + slug | `sourceUri` | **Bắt đầu bằng `/`** (VD: `/docs/so-tay-k67#dieu-10`). |
+   | `timing_ms.total_ms` / `llm_model` | `metrics.latencyMs` (`int`), `metrics.modelId` | `executionMode: "CLOUD"`, `routingMode: "CLOUD_ONLY"`, `fallbackUsed: false`. |
+
+   - Viết unit test `ai-service/tests/test_ask_mapping.py` xác minh đủ 4 nhánh kết quả và mọi bất biến trên.
+
+4. **Xây Bộ Golden Set tiếng Việt 50 câu (CHỈ để đánh giá — KHÔNG đem train)**
+   - Tạo `ai-service/eval/questions.csv` (`35–40` câu `in_scope` + `10–15` câu `out_of_scope`, kèm `expected_answer` và `source_section`) và đồng bộ file eval trong `Basic_RAG` nếu chạy thử độc lập.
+   - Viết `ai-service/scripts/run_rag_eval.py` xuất `rag_eval_<ngày>.csv`, đo Top-5 Recall, độ chính xác câu trả lời, tỷ lệ từ chối đúng, độ trễ.
+   - **Mục tiêu đạt (CP4 — 12/12):** **≥ 80% đúng & ≥ 90% từ chối đúng** + phối hợp chấm chéo log giọng nói cùng Nguyệt + viết Phần 5 báo cáo 08.
+
+### Giai đoạn 2 — Phân quyền Metadata & Golden Test khóa kín (P1 — NCKH)
+
+5. **Phân quyền truy cập theo Metadata (Pre-filtering + Fail-Closed — không dùng RDD/DataFrame)**
+   - Tách `classification` và `domain` ra **top-level metadata** trong `index_store.py` (giá trị đơn `str`/`bool` để Chroma `where` lọc được).
+   - Lọc quyền **đồng bộ ở cả 3 vị trí** trong `retriever.py`: `index.search` (ChromaDB), `bm25.search`, và `build_windows` (neighbor expansion).
+   - Áp dụng **Fail-Closed** (thiếu nhãn `classification` ⇒ mặc định ẩn). Danh sách nhãn được phép chỉ nhận từ **Policy tập trung ở Backend/Gateway** (không lấy từ client/LLM; không đưa điểm/học phí cá nhân vào Vector DB).
+6. **Mở rộng Golden Test khóa kín:**
+   - Mở rộng lên **80–120 câu Test khóa kín** (tách biệt hoàn toàn khỏi tập tinh chỉnh, tuyệt đối không dùng để train/tune bám câu) + **20–30 ca kiểm thử phân quyền** (`BOX_VOICE` công cộng vs `WEB` đã đăng nhập) để chốt số liệu báo cáo NCKH.
+
+---
+
+## 3. Sau Demo
+
+Repo `Basic_RAG` tiếp tục là sandbox thử nghiệm RAG (đối chiếu model embedding, hybrid alpha, reranker, metadata pre-filtering). Thay đổi nào đo có cải thiện trên Golden Set thì mở PR chuyển sang `ai-service`.
