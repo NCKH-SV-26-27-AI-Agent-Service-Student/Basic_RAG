@@ -17,6 +17,8 @@ from src.rag_app.llm import OpenAICompatClient, LLMTimeout, LLMUnavailable
 from src.rag_app.ingest import build_index
 from .schemas import QueryRequest, QueryResponse, UploadResponse
 
+logging.basicConfig(level=logging.INFO)
+
 
 @asynccontextmanager
 async def lifespan(app):
